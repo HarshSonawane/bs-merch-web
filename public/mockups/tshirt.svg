@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" fill="none">
+  <rect width="400" height="480" fill="transparent"/>
+  <path d="M120 70 L80 120 L110 140 L110 420 L290 420 L290 140 L320 120 L280 70 L240 95 L240 70 L160 70 L160 95 Z" fill="currentColor" stroke="#0A0A0A" stroke-width="2.5"/>
+  <path d="M160 70 Q200 95 240 70" fill="currentColor" stroke="#0A0A0A" stroke-width="2.5" opacity="0.85"/>
+</svg>
