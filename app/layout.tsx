@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "biznessMerch — Custom branded merchandise",
+  title: "Bizness Shelter — Custom branded merchandise",
   description:
-    "Design and order custom-branded t-shirts, mugs, bottles, and welcome kits.",
+    "Browse and customize branded apparel, drinkware, tech gear, and gift sets.",
 };
 
 export default function RootLayout({

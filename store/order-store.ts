@@ -2,7 +2,12 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { KIT_PRODUCT_IDS, defaultColorId, defaultPlacementFor } from "@/lib/products";
+import {
+  KIT_PRODUCT_IDS,
+  defaultColorId,
+  defaultPlacementFor,
+  defaultSize,
+} from "@/lib/products";
 import { fetchAccountLogo } from "@/lib/logo-api";
 import {
   DEMO_ADDRESS,
@@ -12,6 +17,15 @@ import {
   type Placement,
   type ProductId,
 } from "@/lib/types";
+
+export type AddToCartInput = {
+  productId: ProductId;
+  colorId: string;
+  size?: string;
+  quantity?: number;
+  placementPresetId?: string;
+  placement?: Placement;
+};
 
 type OrderState = {
   phone: string;
@@ -27,6 +41,9 @@ type OrderState = {
   pendingProductId: ProductId | null;
   /** Landing / showcase color picks — survives navigation */
   showcaseColors: Partial<Record<ProductId, string>>;
+  wishlistIds: ProductId[];
+  promoCode: string;
+  promoDiscountPct: number;
 
   setPhone: (phone: string) => void;
   verifyOtp: (otp: string) => boolean;
@@ -35,6 +52,8 @@ type OrderState = {
   ensureLogo: () => Promise<boolean>;
   toggleProduct: (productId: ProductId) => void;
   toggleKit: () => void;
+  addToCart: (input: AddToCartInput) => string;
+  removeLine: (lineId: string) => void;
   updatePlacement: (lineId: string, placement: Placement) => void;
   /** Per-item qty for singles only */
   setQty: (lineId: string, quantity: number) => void;
@@ -50,6 +69,9 @@ type OrderState = {
   setActiveLineId: (id: string | null) => void;
   startOrder: (productId?: ProductId) => void;
   setShowcaseColor: (productId: ProductId, colorId: string) => void;
+  toggleWishlist: (productId: ProductId) => void;
+  applyPromo: (code: string) => boolean;
+  clearPromo: () => void;
   resetOrder: () => void;
   reset: () => void;
 };
@@ -62,7 +84,8 @@ function createLine(
   productId: ProductId,
   source: "single" | "kit",
   quantity = 1,
-  colorId?: string
+  colorId?: string,
+  size?: string
 ): LineItem {
   return {
     id: makeLineId(productId, source),
@@ -70,6 +93,7 @@ function createLine(
     source,
     quantity,
     colorId: colorId ?? defaultColorId(productId),
+    size: size ?? defaultSize(productId),
     placement: defaultPlacementFor(productId),
   };
 }
@@ -87,6 +111,9 @@ const initialState = {
   activeLineId: null as string | null,
   pendingProductId: null as ProductId | null,
   showcaseColors: {} as Partial<Record<ProductId, string>>,
+  wishlistIds: [] as ProductId[],
+  promoCode: "",
+  promoDiscountPct: 0,
 };
 
 export const useOrderStore = create<OrderState>()(
@@ -145,6 +172,68 @@ export const useOrderStore = create<OrderState>()(
             activeLineId: activeLineId ?? line.id,
           });
         }
+      },
+
+      addToCart: (input) => {
+        const quantity = Math.max(1, input.quantity ?? 1);
+        const size = input.size ?? defaultSize(input.productId);
+        const placement =
+          input.placement ?? defaultPlacementFor(input.productId);
+        const { lineItems, activeLineId } = get();
+
+        const match = lineItems.find(
+          (l) =>
+            l.source === "single" &&
+            l.productId === input.productId &&
+            l.colorId === input.colorId &&
+            (l.size ?? defaultSize(l.productId)) === size &&
+            (l.placementPresetId ?? "") === (input.placementPresetId ?? "")
+        );
+
+        if (match) {
+          const next = lineItems.map((l) =>
+            l.id === match.id
+              ? { ...l, quantity: l.quantity + quantity, placement }
+              : l
+          );
+          set({ lineItems: next, activeLineId: match.id });
+          return match.id;
+        }
+
+        const id = `cart-${input.productId}-${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2, 7)}`;
+        const line: LineItem = {
+          id,
+          productId: input.productId,
+          source: "single",
+          quantity,
+          colorId: input.colorId,
+          size,
+          placementPresetId: input.placementPresetId,
+          placement,
+        };
+        set({
+          lineItems: [...lineItems, line],
+          activeLineId: activeLineId ?? id,
+        });
+        return id;
+      },
+
+      removeLine: (lineId) => {
+        const { lineItems, activeLineId } = get();
+        const next = lineItems.filter((l) => l.id !== lineId);
+        const removed = lineItems.find((l) => l.id === lineId);
+        const patch: Partial<OrderState> = {
+          lineItems: next,
+          activeLineId:
+            activeLineId === lineId ? next[0]?.id ?? null : activeLineId,
+        };
+        if (removed?.source === "kit") {
+          const stillKit = next.some((l) => l.source === "kit");
+          if (!stillKit) patch.selectedKit = false;
+        }
+        set(patch);
       },
 
       toggleKit: () => {
@@ -212,7 +301,6 @@ export const useOrderStore = create<OrderState>()(
         const id = makeLineId(productId, source);
         const { lineItems } = get();
         if (!lineItems.some((l) => l.id === id)) {
-          // Selecting a color before the item is in cart adds it
           if (source === "single") {
             get().toggleProduct(productId);
           }
@@ -233,6 +321,27 @@ export const useOrderStore = create<OrderState>()(
           },
         }),
 
+      toggleWishlist: (productId) => {
+        const { wishlistIds } = get();
+        set({
+          wishlistIds: wishlistIds.includes(productId)
+            ? wishlistIds.filter((id) => id !== productId)
+            : [...wishlistIds, productId],
+        });
+      },
+
+      applyPromo: (code) => {
+        const normalized = code.trim().toUpperCase();
+        if (normalized === "MERCH10") {
+          set({ promoCode: normalized, promoDiscountPct: 10 });
+          return true;
+        }
+        set({ promoCode: "", promoDiscountPct: 0 });
+        return false;
+      },
+
+      clearPromo: () => set({ promoCode: "", promoDiscountPct: 0 }),
+
       startOrder: (productId) => {
         if (!productId) {
           set({ pendingProductId: null });
@@ -249,7 +358,13 @@ export const useOrderStore = create<OrderState>()(
       },
 
       resetOrder: () => {
-        const { logoSrc, logoFileName, logoSource, showcaseColors } = get();
+        const {
+          logoSrc,
+          logoFileName,
+          logoSource,
+          showcaseColors,
+          wishlistIds,
+        } = get();
         set({
           ...initialState,
           address: { ...DEMO_ADDRESS },
@@ -257,6 +372,7 @@ export const useOrderStore = create<OrderState>()(
           logoFileName,
           logoSource,
           showcaseColors,
+          wishlistIds,
         });
       },
 
@@ -265,7 +381,7 @@ export const useOrderStore = create<OrderState>()(
     {
       name: "biznessmerch-order",
       storage: createJSONStorage(() => sessionStorage),
-      version: 5,
+      version: 6,
       migrate: (persisted) => {
         const state = persisted as Record<string, unknown>;
         if (state.logoDataUrl && !state.logoSrc) {
@@ -284,12 +400,20 @@ export const useOrderStore = create<OrderState>()(
           state.lineItems = (state.lineItems as LineItem[]).map((l) => ({
             ...l,
             colorId: l.colorId ?? defaultColorId(l.productId),
+            size: l.size ?? defaultSize(l.productId),
             quantity:
               l.source === "kit" ? kitQty : Math.max(1, l.quantity || 1),
           }));
         }
         if (!state.showcaseColors) {
           state.showcaseColors = {};
+        }
+        if (!Array.isArray(state.wishlistIds)) {
+          state.wishlistIds = [];
+        }
+        if (typeof state.promoCode !== "string") {
+          state.promoCode = "";
+          state.promoDiscountPct = 0;
         }
         return state as never;
       },
@@ -306,6 +430,9 @@ export const useOrderStore = create<OrderState>()(
         activeLineId: state.activeLineId,
         pendingProductId: state.pendingProductId,
         showcaseColors: state.showcaseColors,
+        wishlistIds: state.wishlistIds,
+        promoCode: state.promoCode,
+        promoDiscountPct: state.promoDiscountPct,
       }),
     }
   )

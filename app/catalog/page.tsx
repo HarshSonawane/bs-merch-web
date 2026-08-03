@@ -5,9 +5,15 @@ import { FunnelShell } from "@/components/funnel/FunnelShell";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { KitCard } from "@/components/catalog/KitCard";
 import { Button } from "@/components/ui/Button";
-import { PRODUCT_LIST, defaultColorId } from "@/lib/products";
+import {
+  KIT_PRODUCT_IDS,
+  defaultColorId,
+  getProduct,
+} from "@/lib/products";
 import { useOrderStore } from "@/store/order-store";
 import type { ProductId } from "@/lib/types";
+
+const FUNNEL_PRODUCTS = KIT_PRODUCT_IDS.map(getProduct);
 
 export default function CatalogPage() {
   const router = useRouter();
@@ -81,7 +87,7 @@ export default function CatalogPage() {
             setProductColor(productId, "kit", colorId)
           }
         />
-        {PRODUCT_LIST.map((p) => {
+        {FUNNEL_PRODUCTS.map((p) => {
           const line = lineItems.find(
             (l) => l.productId === p.id && l.source === "single"
           );

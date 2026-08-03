@@ -2,7 +2,7 @@
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "flame";
+type Variant = "primary" | "secondary" | "ghost" | "flame" | "accent";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
@@ -19,6 +19,8 @@ const variants: Record<Variant, string> = {
     "bg-transparent text-ink hover:bg-surface focus-visible:ring-gold disabled:opacity-50",
   flame:
     "bg-gold text-ink hover:brightness-95 focus-visible:ring-flame disabled:opacity-50",
+  accent:
+    "bg-accent text-white hover:brightness-110 focus-visible:ring-accent disabled:opacity-50",
 };
 
 export function Button({

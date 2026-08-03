@@ -6,6 +6,8 @@ import Link from "next/link";
 type BrandLogoProps = {
   size?: "sm" | "md" | "lg" | "hero";
   showWordmark?: boolean;
+  /** Storefront wordmark style from mockups */
+  variant?: "merch" | "shelter";
   href?: string | null;
   className?: string;
 };
@@ -20,6 +22,7 @@ const sizeMap = {
 export function BrandLogo({
   size = "md",
   showWordmark = true,
+  variant = "merch",
   href = "/",
   className = "",
 }: BrandLogoProps) {
@@ -28,7 +31,7 @@ export function BrandLogo({
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <Image
         src="/logo.png"
-        alt="biznessMerch"
+        alt={variant === "shelter" ? "Bizness Shelter" : "biznessMerch"}
         width={s.img}
         height={s.img}
         className="rounded-sm object-contain"
@@ -39,7 +42,15 @@ export function BrandLogo({
           className={`font-semibold tracking-tight text-ink ${s.text}`}
           style={{ letterSpacing: "-0.03em" }}
         >
-          bizness<span className="text-flame">Merch</span>
+          {variant === "shelter" ? (
+            <>
+              BIZNESS <span className="text-accent">SHELTER</span>
+            </>
+          ) : (
+            <>
+              bizness<span className="text-flame">Merch</span>
+            </>
+          )}
         </span>
       )}
     </span>

@@ -1,4 +1,25 @@
-export type ProductId = "tshirt" | "mug" | "bottle" | "keychain";
+export type MockupKind = "tshirt" | "mug" | "bottle" | "keychain";
+
+export type ProductId =
+  | "hoodie"
+  | "polo"
+  | "tshirt"
+  | "bottle"
+  | "tumbler"
+  | "mug"
+  | "backpack"
+  | "journal"
+  | "charger"
+  | "tote"
+  | "keychain"
+  | "cap";
+
+export type ProductCategory =
+  | "apparel"
+  | "office"
+  | "tech"
+  | "drinkware"
+  | "gift-sets";
 
 /** Where the active brand logo came from — upload today, API later */
 export type LogoSource = "upload" | "api";
@@ -16,12 +37,21 @@ export type Placement = {
   rotation: number;
 };
 
+export type PlacementPreset = {
+  id: string;
+  label: string;
+  /** Normalized placement relative to product safe zone */
+  placement: Placement;
+};
+
 export type LineItem = {
   id: string;
   productId: ProductId;
   source: "single" | "kit";
   quantity: number;
   colorId: string;
+  size?: string;
+  placementPresetId?: string;
   placement: Placement;
 };
 
@@ -38,8 +68,16 @@ export type Address = {
 export type Product = {
   id: ProductId;
   name: string;
+  subtitle: string;
   description: string;
+  category: ProductCategory;
   unitPrice: number;
+  compareAtPrice?: number;
+  customizable: boolean;
+  sizes: string[];
+  placementPresets: PlacementPreset[];
+  /** Which SVG mockup shape to render */
+  mockupKind: MockupKind;
   mockupSrc: string;
   /** Real product photos for carousel (after SVG mockup) */
   gallerySrcs: string[];
@@ -85,3 +123,15 @@ export const FUNNEL_STEPS = [
 ] as const;
 
 export type FunnelStepKey = (typeof FUNNEL_STEPS)[number]["key"];
+
+export const CATEGORY_FILTERS: {
+  id: "all" | ProductCategory;
+  label: string;
+}[] = [
+  { id: "all", label: "All Merch" },
+  { id: "apparel", label: "Apparel" },
+  { id: "office", label: "Office Essentials" },
+  { id: "tech", label: "Tech & Gear" },
+  { id: "drinkware", label: "Drinkware" },
+  { id: "gift-sets", label: "Gift Sets" },
+];

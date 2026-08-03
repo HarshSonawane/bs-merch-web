@@ -1,5 +1,6 @@
 "use client";
 
+import { getProduct } from "@/lib/products";
 import type { ProductId } from "@/lib/types";
 
 type MockupSvgProps = {
@@ -22,6 +23,7 @@ export function MockupSvg({ productId, color, className = "" }: MockupSvgProps) 
   const deep = shade(color, -28);
   const soft = shade(color, 18);
   const stroke = "#1A1A1A";
+  const kind = getProduct(productId).mockupKind;
 
   const common = {
     className: `h-full w-full drop-shadow-[0_12px_18px_rgba(0,0,0,0.18)] ${className}`,
@@ -31,7 +33,7 @@ export function MockupSvg({ productId, color, className = "" }: MockupSvgProps) 
     "aria-hidden": true as const,
   };
 
-  if (productId === "tshirt") {
+  if (kind === "tshirt") {
     return (
       <svg {...common}>
         <path
@@ -66,7 +68,7 @@ export function MockupSvg({ productId, color, className = "" }: MockupSvgProps) 
     );
   }
 
-  if (productId === "mug") {
+  if (kind === "mug") {
     return (
       <svg {...common}>
         <path
@@ -107,7 +109,7 @@ export function MockupSvg({ productId, color, className = "" }: MockupSvgProps) 
     );
   }
 
-  if (productId === "bottle") {
+  if (kind === "bottle") {
     return (
       <svg {...common}>
         <rect

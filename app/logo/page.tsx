@@ -63,7 +63,10 @@ export default function LogoPage() {
           <Button
             variant="flame"
             disabled={!logoSrc}
-            onClick={() => router.push("/catalog")}
+            onClick={() => {
+              const items = useOrderStore.getState().lineItems;
+              router.push(items.length > 0 ? "/design" : "/catalog");
+            }}
             className="sm:min-w-40"
           >
             {logoSrc ? "Use this logo" : "Continue"}
